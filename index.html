@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AI Try-On Hidden Set</title>
+<link rel="icon" href="data:,">
+<style>
+:root{--ink:#141414;--mute:#6b6b6b;--line:#e6e4df;--bg:#faf9f6;--card:#fff;--accent:#141414}
+*{box-sizing:border-box}
+body{margin:0;font:15px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Helvetica,Arial,sans-serif;color:var(--ink);background:var(--bg)}
+header{position:sticky;top:0;z-index:5;background:rgba(250,249,246,.94);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+.bar{max-width:1440px;margin:0 auto;padding:18px 28px 0;display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+h1{font-size:20px;font-weight:650;letter-spacing:-.01em;margin:0}
+.sub{color:var(--mute);font-size:13px}
+.dl-all{margin-left:auto;background:var(--accent);color:#fff;text-decoration:none;font-weight:600;font-size:14px;padding:10px 18px;border-radius:999px;display:inline-flex;gap:8px;align-items:center}
+.dl-all:hover{opacity:.88}
+.dlwrap{margin-left:auto;position:relative}.dlwrap .dl-all{margin-left:0}
+.menu{position:absolute;right:0;top:calc(100% + 8px);background:#fff;border:1px solid var(--line);border-radius:12px;box-shadow:0 10px 30px rgba(0,0,0,.12);padding:6px;min-width:300px;z-index:30}
+.menu a{display:flex;justify-content:space-between;gap:16px;padding:10px 12px;border-radius:8px;color:var(--ink);text-decoration:none;font-size:14px;font-weight:600}
+.menu a span{color:var(--mute);font-weight:500}
+.menu a:hover{background:#f2f0eb}
+.menu p{margin:4px 12px 8px;color:var(--mute);font-size:12px}
+nav{max-width:1440px;margin:0 auto;padding:14px 28px 0;display:flex;gap:4px}
+nav button{all:unset;cursor:pointer;padding:10px 14px 12px;font-weight:600;font-size:14px;color:var(--mute);border-bottom:2px solid transparent}
+nav button[aria-selected=true]{color:var(--ink);border-color:var(--ink)}
+nav .n{font-weight:500;color:var(--mute);margin-left:6px;font-size:12px}
+main{max-width:1440px;margin:0 auto;padding:22px 28px 80px}
+.tools{display:flex;gap:10px;align-items:center;margin-bottom:18px;flex-wrap:wrap}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:999px;padding:3px;background:#fff}
+.seg button{all:unset;cursor:pointer;padding:7px 16px;border-radius:999px;font-size:13px;font-weight:600;color:var(--mute)}
+.seg button[aria-pressed=true]{background:var(--ink);color:#fff}
+input[type=search]{border:1px solid var(--line);background:#fff;border-radius:999px;padding:9px 16px;font:inherit;font-size:14px;min-width:240px}
+.count{color:var(--mute);font-size:13px;margin-left:auto}
+.grid{display:grid;gap:14px}
+.chars{grid-template-columns:repeat(auto-fill,minmax(180px,1fr))}
+.pids{grid-template-columns:repeat(auto-fill,minmax(200px,1fr))}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;overflow:hidden;display:flex;flex-direction:column}
+.card img{display:block;width:100%;background:#efede8;cursor:zoom-in}
+.chars img{aspect-ratio:9/16;object-fit:cover}
+.pids img{aspect-ratio:4/3;object-fit:contain;background:#fff}
+.meta{padding:9px 11px 11px;display:flex;flex-direction:column;gap:5px}
+.name{font-weight:600;font-size:13px;line-height:1.3;word-break:break-word}
+.tag{align-self:flex-start;font-size:11px;font-weight:600;letter-spacing:.02em;color:var(--mute);border:1px solid var(--line);border-radius:999px;padding:2px 8px}
+.row{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.dl{font-size:12px;font-weight:600;color:var(--ink);text-decoration:none;border:1px solid var(--ink);border-radius:999px;padding:4px 11px;white-space:nowrap}
+.dl:hover{background:var(--ink);color:#fff}
+.pages{max-width:980px;margin:0 auto;display:flex;flex-direction:column;gap:18px}
+.pages img{width:100%;border:1px solid var(--line);border-radius:8px;background:#fff;display:block}
+.pdfbar{max-width:980px;margin:0 auto 16px;display:flex;align-items:center}
+.pdfbar .dl{margin-left:auto}
+[hidden]{display:none!important}
+#lb{position:fixed;inset:0;background:rgba(10,10,10,.9);display:flex;align-items:center;justify-content:center;z-index:20;cursor:zoom-out;padding:24px}
+#lb img{max-width:100%;max-height:100%;border-radius:6px}
+#lb p{position:absolute;bottom:14px;left:0;right:0;text-align:center;color:#fff;font-weight:600;margin:0}
+.note{color:var(--mute);font-size:12px;margin-top:28px}
+</style>
+</head>
+<body>
+<header>
+  <div class="bar">
+    <div><h1 id="ttl"></h1><div class="sub" id="summary"></div></div>
+    <div class="dlwrap"><a class="dl-all" id="dlall" href="#">Download all as ZIP</a><div class="menu" id="dlmenu" hidden></div></div>
+  </div>
+  <nav role="tablist">
+    <button role="tab" data-tab="chars" aria-selected="true">AI Characters<span class="n" id="n-chars"></span></button>
+    <button role="tab" data-tab="pids" aria-selected="false">PID<span class="n" id="n-pids"></span></button>
+    <button role="tab" data-tab="pdf" aria-selected="false">AR Try-On Output</button>
+  </nav>
+</header>
+<main>
+  <section id="tab-chars">
+    <div class="tools">
+      <div class="seg" id="gender"><button aria-pressed="true" data-g="Female">Female</button><button aria-pressed="false" data-g="Male">Male</button></div>
+            <span class="count" id="c-chars"></span>
+    </div>
+    <div class="grid chars" id="g-chars"></div>
+  </section>
+  <section id="tab-pids" hidden>
+    <div class="tools"><input type="search" id="q-pids" placeholder="Search PID"><span class="count" id="c-pids"></span></div>
+    <div class="grid pids" id="g-pids"></div>
+  </section>
+  <section id="tab-pdf" hidden>
+    <div class="pdfbar"><strong>AR-TryOn-Output.pdf</strong><a class="dl" href="assets/pdf/AR-TryOn-Output.pdf" download>Download PDF</a></div>
+    <div class="pages" id="g-pdf"></div>
+  </section>
+  <p class="note">Previews are web-sized. Downloads (Download all, PID zips, PDF) are the original full-resolution files.</p>
+</main>
+<div id="lb" hidden><img alt=""><p></p></div>
+<script>
+const D = {"title": "AI Try-On Hidden Set", "zip": "AI_Tryon_Hidden_Set_ALL.zip", "chars": [{"g": "Female", "grp": "Indian", "t": "assets/thumbs/chars/Female_Indian_001.jpg"}, {"g": "Female", "grp": "Indian", "t": "assets/thumbs/chars/Female_Indian_002.jpg"}, {"g": "Female", "grp": "Indian", "t": "assets/thumbs/chars/Female_Indian_003.jpg"}, {"g": "Female", "grp": "Indian", "t": "assets/thumbs/chars/Female_Indian_004.jpg"}, {"g": "Female", "grp": "Indian", "t": "assets/thumbs/chars/Female_Indian_005.jpg"}, {"g": "Female", "grp": "Indian", "t": "assets/thumbs/chars/Female_Indian_006.jpg"}, {"g": "Female", "grp": "Indian", "t": "assets/thumbs/chars/Female_Indian_007.jpg"}, {"g": "Female", "grp": "Indian", "t": "assets/thumbs/chars/Female_Indian_008.jpg"}, {"g": "Female", "grp": "Indian", "t": "assets/thumbs/chars/Female_Indian_009.jpg"}, {"g": "Female", "grp": "Indian", "t": "assets/thumbs/chars/Female_Indian_010.jpg"}, {"g": "Female", "grp": "European", "t": "assets/thumbs/chars/Female_European_001.jpg"}, {"g": "Female", "grp": "European", "t": "assets/thumbs/chars/Female_European_002.jpg"}, {"g": "Female", "grp": "European", "t": "assets/thumbs/chars/Female_European_003.jpg"}, {"g": "Female", "grp": "European", "t": "assets/thumbs/chars/Female_European_004.jpg"}, {"g": "Female", "grp": "European", "t": "assets/thumbs/chars/Female_European_005.jpg"}, {"g": "Female", "grp": "European", "t": "assets/thumbs/chars/Female_European_006.jpg"}, {"g": "Female", "grp": "European", "t": "assets/thumbs/chars/Female_European_007.jpg"}, {"g": "Female", "grp": "European", "t": "assets/thumbs/chars/Female_European_008.jpg"}, {"g": "Female", "grp": "European", "t": "assets/thumbs/chars/Female_European_009.jpg"}, {"g": "Female", "grp": "European", "t": "assets/thumbs/chars/Female_European_010.jpg"}, {"g": "Female", "grp": "Asian", "t": "assets/thumbs/chars/Female_Asian_001.jpg"}, {"g": "Female", "grp": "Asian", "t": "assets/thumbs/chars/Female_Asian_002.jpg"}, {"g": "Female", "grp": "Asian", "t": "assets/thumbs/chars/Female_Asian_003.jpg"}, {"g": "Female", "grp": "Asian", "t": "assets/thumbs/chars/Female_Asian_004.jpg"}, {"g": "Female", "grp": "Asian", "t": "assets/thumbs/chars/Female_Asian_005.jpg"}, {"g": "Female", "grp": "Asian", "t": "assets/thumbs/chars/Female_Asian_006.jpg"}, {"g": "Female", "grp": "Asian", "t": "assets/thumbs/chars/Female_Asian_007.jpg"}, {"g": "Male", "grp": "Indian", "t": "assets/thumbs/chars/Male_Indian_001.jpg"}, {"g": "Male", "grp": "Indian", "t": "assets/thumbs/chars/Male_Indian_002.jpg"}, {"g": "Male", "grp": "Indian", "t": "assets/thumbs/chars/Male_Indian_003.jpg"}, {"g": "Male", "grp": "European", "t": "assets/thumbs/chars/Male_European_001.jpg"}, {"g": "Male", "grp": "European", "t": "assets/thumbs/chars/Male_European_002.jpg"}, {"g": "Male", "grp": "European", "t": "assets/thumbs/chars/Male_European_003.jpg"}, {"g": "Male", "grp": "Asian", "t": "assets/thumbs/chars/Male_Asian_001.jpg"}, {"g": "Male", "grp": "Asian", "t": "assets/thumbs/chars/Male_Asian_002.jpg"}, {"g": "Male", "grp": "Asian", "t": "assets/thumbs/chars/Male_Asian_003.jpg"}, {"g": "Male", "grp": "Asian", "t": "assets/thumbs/chars/Male_Asian_004.jpg"}, {"g": "Male", "grp": "Asian", "t": "assets/thumbs/chars/Male_Asian_005.jpg"}, {"g": "Male", "grp": "Asian", "t": "assets/thumbs/chars/Male_Asian_006.jpg"}, {"g": "Male", "grp": "Asian", "t": "assets/thumbs/chars/Male_Asian_007.jpg"}], "pids": [], "pages": [], "dl": [{"label": "Hidden set", "href": "https://github.com/manvendrakumar-hub/ar-tryon-hidden/releases/download/v1/AI_Tryon_Hidden_Set.zip", "size": "154 MB"}]};
+const $ = s => document.querySelector(s);
+const esc = s => s.replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+let gender = "Female";
+$("#ttl").textContent = D.title; if (D.dl.length === 1) { $("#dlall").href = D.dl[0].href; } else {
+  $("#dlmenu").innerHTML = `<p>Full resolution, in ${D.dl.length} parts</p>` + D.dl.map(d => `<a href="${d.href}">${esc(d.label)}<span>${d.size}</span></a>`).join("");
+  $("#dlall").onclick = e => { e.preventDefault(); $("#dlmenu").hidden = !$("#dlmenu").hidden; };
+  document.addEventListener("click", e => { if (!e.target.closest(".dlwrap")) $("#dlmenu").hidden = true; });
+}
+$("#summary").textContent = D.pids.length ? `${D.chars.length} AI characters · ${D.pids.length} PIDs · AR try-on output` : `${D.chars.length} AI characters`;
+if (!D.pids.length) { document.querySelector('nav [data-tab=pids]').hidden = true; document.querySelector('nav [data-tab=pdf]').hidden = true; }
+$("#n-chars").textContent = D.chars.length; $("#n-pids").textContent = D.pids.length;
+function renderChars(){
+  const list = D.chars.filter(c => c.g === gender);
+  $("#g-chars").innerHTML = list.map(c => `<figure class="card" style="margin:0"><img loading="lazy" src="${c.t}" alt="${esc(c.grp)}" data-cap="${esc(c.grp)}"><div class="meta"><span class="tag">${esc(c.grp)}</span></div></figure>`).join("");
+  $("#c-chars").textContent = `${list.length} ${gender.toLowerCase()} characters`;
+}
+function renderPids(){
+  const q = $("#q-pids").value.trim();
+  const list = D.pids.filter(p => !q || p.pid.includes(q));
+  $("#g-pids").innerHTML = list.map(p => `<div class="card"><img loading="lazy" src="${p.t}" alt="PID ${p.pid}" data-cap="PID ${p.pid}"><div class="meta"><div class="row"><span class="name">PID ${p.pid}</span><a class="dl" href="${p.z}">Download</a></div><span class="tag">${p.n} images</span></div></div>`).join("");
+  $("#c-pids").textContent = `${list.length} PIDs`;
+}
+$("#g-pdf").innerHTML = D.pages.map((p,i) => `<img loading="lazy" src="${p}" alt="Page ${i+1}" data-cap="Page ${i+1} of ${D.pages.length}">`).join("");
+document.querySelectorAll("nav button").forEach(b => b.onclick = () => {
+  document.querySelectorAll("nav button").forEach(x => x.setAttribute("aria-selected", x === b));
+  ["chars","pids","pdf"].forEach(t => $("#tab-"+t).hidden = t !== b.dataset.tab);
+  window.scrollTo(0,0);
+});
+document.querySelectorAll("#gender button").forEach(b => b.onclick = () => {
+  gender = b.dataset.g;
+  document.querySelectorAll("#gender button").forEach(x => x.setAttribute("aria-pressed", x === b));
+  renderChars();
+});
+$("#q-pids").oninput = renderPids;
+document.addEventListener("click", e => {
+  const img = e.target.closest("main img"); if (!img) return;
+  const lb = $("#lb"); lb.querySelector("img").src = img.src; lb.querySelector("p").textContent = img.dataset.cap || ""; lb.hidden = false;
+});
+$("#lb").onclick = () => $("#lb").hidden = true;
+document.addEventListener("keydown", e => { if (e.key === "Escape") $("#lb").hidden = true; });
+renderChars(); renderPids();
+</script>
+</body>
+</html>
